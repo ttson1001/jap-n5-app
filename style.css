@@ -97,10 +97,10 @@ main {
 .chart { font-size: 1.6rem; }
 
 #quizArea .q { font-size: 1.3rem; margin-bottom: 16px; text-align: center; }
-#quizArea .choice { display: block; width: 100%; margin: 8px 0; padding: 14px; font-size: 1.1rem; border: 2px solid #e0e0e0; border-radius: 10px; background: #fff; cursor: pointer; text-align: left; }
-#quizArea .choice:hover { border-color: #8bc34a; }
-#quizArea .choice.correct { border-color: #4caf50; background: #e8f5e9; }
-#quizArea .choice.wrong { border-color: #f44336; background: #ffebee; }
+#quizArea .choice, #listenArea .choice { display: block; width: 100%; margin: 8px 0; padding: 14px; font-size: 1.1rem; border: 2px solid #e0e0e0; border-radius: 10px; background: #fff; cursor: pointer; text-align: left; line-height: 1.5; }
+#quizArea .choice:hover, #listenArea .choice:hover { border-color: #8bc34a; }
+#quizArea .choice.correct, #listenArea .choice.correct { border-color: #4caf50; background: #e8f5e9; }
+#quizArea .choice.wrong, #listenArea .choice.wrong { border-color: #f44336; background: #ffebee; }
 
 .progress { text-align: center; margin-bottom: 12px; color: #888; }
 .progress-bar { height: 8px; background: #eee; border-radius: 4px; overflow: hidden; margin-top: 6px; }

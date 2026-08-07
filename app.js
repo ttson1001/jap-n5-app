@@ -11,6 +11,7 @@ const sections = [
   { id: "radical", label: "Bộ thủ", run: renderRadical },
   { id: "grammar", label: "Ngữ pháp", run: renderGrammar },
   { id: "draw", label: "Tập vẽ", run: renderDraw },
+  { id: "listen", label: "Nghe", run: renderListen },
   { id: "quiz", label: "Trắc nghiệm", run: renderQuizMenu }
 ];
 
@@ -637,14 +638,128 @@ function renderQuestion() {
         if (o.dataset.ans === q.a) o.classList.add("correct");
         o.disabled = true;
       });
-      setTimeout(() => {
+      // Hiện nút chuyển câu, không tự nhảy
+      const nav = document.createElement("div");
+      nav.style.cssText = "text-align:center;margin-top:16px";
+      const next = document.createElement("button");
+      next.className = "btn";
+      next.textContent = (idx + 1 >= qs.length) ? "Xem kết quả 🏁" : "Câu tiếp theo";
+      next.onclick = () => {
         sessionStorage.setItem("jap_qindex", String(idx + 1));
         renderQuestion();
-      }, 900);
+      };
+      nav.appendChild(next);
+      app.querySelector("#quizArea").appendChild(nav);
     });
   });
 }
 window.renderQuestion = renderQuestion;
+
+// ===== Luyện nghe (Nghe) =====
+let listenLesson = 0;
+let listenQs = [];
+let listenIdx = 0;
+let listenScore = 0;
+let listenWrong = [];
+
+function renderListen() {
+  const btnTxt = function(l) {
+    return '<button class="' + (listenLesson === l ? "active" : "") + '" onclick="setListenLesson(' + l + ')">' + (l === 0 ? "Tất cả" : "Bài " + l) + '</button>';
+  };
+  const tabHtml = '<div class="tabs">' + btnTxt(0) +
+    Array.from({ length: 25 }, (_, i) => btnTxt(i + 1)).join("") +
+    '</div>';
+
+  app.innerHTML = heading("Luyện nghe N5 (Minna bài 1-25)", tabHtml) +
+    '<div class="card">' +
+      '<p>Bài tập nghe dùng giọng đọc tiếng Nhật (Web Speech API). Nghe từ rồi chọn đúng nghĩa:</p>' +
+      '<div style="text-align:center"><button class="btn" onclick="startListen()">🎧 Bắt đầu luyện nghe</button></div>' +
+    '</div>';
+}
+window.renderListen = renderListen;
+
+function setListenLesson(l) {
+  listenLesson = l;
+  renderListen();
+}
+window.setListenLesson = setListenLesson;
+
+function startListen() {
+  let pool = listenLesson === 0 ? VOCAB_MINNA : VOCAB_MINNA.filter(v => v.lesson === listenLesson);
+  if (pool.length < 4) pool = VOCAB_MINNA;
+  listenQs = shuffle(pool).slice(0, 10);
+  listenIdx = 0;
+  listenScore = 0;
+  listenWrong = [];
+  renderListenQuestion();
+}
+window.startListen = startListen;
+
+function renderListenQuestion() {
+  if (listenIdx >= listenQs.length) {
+    const total = listenQs.length;
+    const msg = listenScore === total ? "Rất giỏi! 🎧🌟"
+      : listenScore >= total / 2 ? "Khá tốt, tập thêm nhé! 😊"
+      : "Cần luyện thêm, đừng nản! 💪";
+    app.innerHTML = heading("Kết quả luyện nghe",
+      '<div class="card">' +
+        '<div style="text-align:center;font-size:2.5rem">' + listenScore + ' / ' + total + '</div>' +
+        '<p style="text-align:center;font-size:1.2rem;color:#2e7d32">' + msg + '</p>' +
+        '<div style="text-align:center"><button class="btn" onclick="renderListen()">Luyện lại bài khác</button></div>' +
+      '</div>' +
+      (listenWrong.length > 0
+        ? '<div class="card"><h3>❌ Những từ bạn nghe nhầm (' + listenWrong.length + ')</h3>' +
+          listenWrong.map(w =>
+            '<div class="vocab">' +
+              '<button class="spk" onclick="speak(\'' + w.kana + '\')">🔊</button>' +
+              '<span class="jap">' + w.jap + '</span>' +
+              '<span class="read">' + w.kana + '</span>' +
+              '<span class="mean">' + w.a + '</span>' +
+            '</div>'
+          ).join("") +
+        '</div>' : ''));
+  return;
+}
+
+  const q = listenQs[listenIdx];
+  const wrongs = shuffle(listenQs.map(x => x.kana).filter(a => a !== q.kana)).slice(0, 3);
+  const choices = shuffle([q.kana].concat(wrongs));
+
+  app.innerHTML = heading("Luyện nghe",
+    '<div class="progress">Câu ' + (listenIdx + 1) + ' / ' + listenQs.length +
+    ' • Đúng: ' + listenScore + '</div>' +
+    '<div class="card" id="listenArea">' +
+      '<div style="text-align:center;color:#888">Nhấn nút để nghe, rồi chọn từ nghe được:</div>' +
+      '<div style="text-align:center;margin:14px 0">' +
+        '<button class="btn correct-btn" onclick="speak(\'' + q.kana + '\')">🔊 Nghe lại</button>' +
+      '</div>' +
+      '<div style="text-align:center;font-size:1.4rem;margin-bottom:12px">' + q.jap + '</div>' +
+      '<div style="text-align:center;color:#777;margin-bottom:8px">→ chọn cách đọc đúng</div>' +
+      choices.map((c, i) => '<button class="choice" data-ans="' + c + '">' + String.fromCharCode(65 + i) + '. ' + c + '</button>').join("") +
+    '</div>');
+
+  app.querySelectorAll(".choice").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const chosen = btn.dataset.ans;
+      const correct = chosen === q.kana;
+      if (correct) listenScore++;
+      else listenWrong.push({ jap: q.jap, kana: q.kana, a: q.kana, picked: chosen });
+      app.querySelectorAll(".choice").forEach(o => {
+        if (o.dataset.ans === q.kana) o.classList.add("correct");
+        o.disabled = true;
+      });
+      if (!correct) btn.classList.add("wrong");
+      const navEl = document.createElement("div");
+      navEl.style.cssText = "text-align:center;margin-top:16px";
+      const next = document.createElement("button");
+      next.className = "btn";
+      next.textContent = (listenIdx + 1 >= listenQs.length) ? "Xem kết quả 🏁" : "Câu tiếp theo";
+      next.onclick = () => { listenIdx++; renderListenQuestion(); };
+      navEl.appendChild(next);
+      app.querySelector("#listenArea").appendChild(navEl);
+    });
+  });
+}
 
 // ===== Khởi động =====
 renderNav();
