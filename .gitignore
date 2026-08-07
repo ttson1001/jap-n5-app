@@ -1,0 +1,11 @@
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Node / logs
+node_modules/
+*.log
+
+# Temp
+_grams/
+_tr_vi.txt
